@@ -135,7 +135,7 @@ QuizFlow (Serverless)
    );
    ```
 
-   Apply the database schema and migrations before deploying. Serverless function startup does not create or migrate database tables.
+   Apply the database schema and migrations before deploying. Database connections are initialized only for API requests; serverless startup does not create or migrate tables.
 
 5. **Add Sample Quiz Data** (Optional but recommended for testing)
    ```sql

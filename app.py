@@ -5,6 +5,7 @@ import os
 import json
 import csv
 import io
+from threading import Lock
 from dotenv import load_dotenv
 from datetime import datetime, timezone
 from flask_mail import Mail, Message
@@ -20,7 +21,25 @@ CORS(app)
 app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL', 'postgresql://neondb_owner:REMOVED@ep-gentle-moon-a1u0xdk9-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-db = SQLAlchemy(app)
+db = SQLAlchemy()
+_database_initialization_lock = Lock()
+_database_initialized = False
+
+def initialize_database():
+    global _database_initialized
+
+    if _database_initialized:
+        return
+
+    with _database_initialization_lock:
+        if not _database_initialized:
+            db.init_app(app)
+            _database_initialized = True
+
+@app.before_request
+def initialize_database_for_api():
+    if request.path.startswith('/api/'):
+        initialize_database()
 
 # --- Mail Configuration ---
 # Configure Flask-Mail with credentials from your .env file
@@ -1656,6 +1675,7 @@ def populate_sample_quiz():
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5001))
     print(f"Starting Quizflow application on port {port}...")
+    initialize_database()
     with app.app_context():
         db.create_all()
         migrate_database()
