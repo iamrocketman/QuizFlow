@@ -135,7 +135,7 @@ QuizFlow (Serverless)
    );
    ```
 
-   Apply the database schema and migrations before deploying. Database connections are initialized only for API requests; serverless startup does not create or migrate tables.
+   Set `DATABASE_URL` before deploying. Tables and legacy schema migrations are initialized on the first API request, not while serving static pages.
 
 5. **Add Sample Quiz Data** (Optional but recommended for testing)
    ```sql

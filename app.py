@@ -21,25 +21,24 @@ CORS(app)
 app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL', 'postgresql://neondb_owner:REMOVED@ep-gentle-moon-a1u0xdk9-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-db = SQLAlchemy()
+db = SQLAlchemy(app)
 _database_initialization_lock = Lock()
-_database_initialized = False
+_database_schema_initialized = False
 
-def initialize_database():
-    global _database_initialized
-
-    if _database_initialized:
-        return
+def initialize_database_schema():
+    global _database_schema_initialized
 
     with _database_initialization_lock:
-        if not _database_initialized:
-            db.init_app(app)
-            _database_initialized = True
+        if not _database_schema_initialized:
+            with app.app_context():
+                db.create_all()
+                migrate_database()
+            _database_schema_initialized = True
 
 @app.before_request
 def initialize_database_for_api():
     if request.path.startswith('/api/'):
-        initialize_database()
+        initialize_database_schema()
 
 # --- Mail Configuration ---
 # Configure Flask-Mail with credentials from your .env file
@@ -1675,10 +1674,8 @@ def populate_sample_quiz():
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5001))
     print(f"Starting Quizflow application on port {port}...")
-    initialize_database()
+    initialize_database_schema()
     with app.app_context():
-        db.create_all()
-        migrate_database()
         populate_sample_quiz()
         print("Database tables created and migrated successfully.")
     app.run(debug=True, port=port)
