@@ -13,12 +13,13 @@ Experience seamless quiz delivery with real-time scoring, detailed analytics, an
 ## ✨ Key Features
 
 ### 🎓 **Student Experience**
-* **Modern Professional UI** - Dark theme with glassmorphism effects and smooth animations
+* **Modern Professional UI** - Clean, responsive layouts with a consistent light design system
 * **Interactive Quiz Taking** - Multiple choice and written questions with auto-save
 * **Advanced Navigation** - Question overview panel, jump to any question, progress tracking
 * **Rich Text Editor** - For written answers with formatting tools and keyboard shortcuts
 * **Real-time Timer** - Visual countdown with automatic submission when time expires
 * **Instant Results** - Immediate scoring with detailed performance breakdown
+* **Downloadable Scorecards** - Save a print-ready PDF scorecard after completing a quiz
 * **Email Notifications** - Welcome emails and comprehensive result reports
 
 ### 👨‍💼 **Admin Management**

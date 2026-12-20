@@ -1,6 +1,5 @@
 /* ============================================================================
-   QuizFlow - Modern Design System
-   A beautiful, dark-themed UI with glassmorphism effects
+   QuizFlow - Professional Design System
    ============================================================================ */
 
 /* -----------------------------------------------------------------------------
@@ -8,55 +7,55 @@
    ----------------------------------------------------------------------------- */
 :root {
     /* Background Colors */
-    --bg: #050507;
-    --bg-2: #0a0a0f;
-    --bg-elevated: #0f0f12;
+    --bg: #f5f7fb;
+    --bg-2: #ffffff;
+    --bg-elevated: #f8f9fc;
 
-    /* Surface Colors (Glassmorphism) */
-    --surface: rgba(255, 255, 255, 0.03);
-    --surface-hover: rgba(255, 255, 255, 0.06);
-    --surface-active: rgba(255, 255, 255, 0.08);
+    /* Surface Colors */
+    --surface: #ffffff;
+    --surface-hover: #f8f9fc;
+    --surface-active: #f0f2ff;
 
     /* Border Colors */
-    --border: rgba(255, 255, 255, 0.08);
-    --border-hover: rgba(139, 92, 246, 0.5);
-    --border-focus: rgba(139, 92, 246, 0.8);
+    --border: #e3e7ef;
+    --border-hover: #aeb8e8;
+    --border-focus: #665ed6;
 
-    /* Accent Colors (Purple/Indigo Gradient) */
-    --accent: #8b5cf6;
-    --accent-2: #6366f1;
-    --accent-3: #4f46e5;
-    --accent-grad: linear-gradient(135deg, #8b5cf6 0%, #6366f1 50%, #4f46e5 100%);
-    --accent-glow: 0 0 20px rgba(139, 92, 246, 0.35);
-    --accent-glow-strong: 0 0 32px rgba(139, 92, 246, 0.55);
+    /* Accent Colors */
+    --accent: #5148c8;
+    --accent-2: #433bb0;
+    --accent-3: #37308f;
+    --accent-grad: linear-gradient(135deg, #5c55d6 0%, #5148c8 100%);
+    --accent-glow: 0 3px 10px rgba(81, 72, 200, 0.16);
+    --accent-glow-strong: 0 5px 16px rgba(81, 72, 200, 0.22);
 
     /* Semantic Colors */
-    --success: #34d399;
-    --success-bg: rgba(52, 211, 153, 0.15);
-    --warning: #fbbf24;
-    --warning-bg: rgba(251, 191, 36, 0.15);
-    --danger: #f87171;
-    --danger-bg: rgba(248, 113, 113, 0.15);
-    --info: #60a5fa;
-    --info-bg: rgba(96, 165, 250, 0.15);
+    --success: #17845b;
+    --success-bg: #e9f6ef;
+    --warning: #9a6307;
+    --warning-bg: #fff5dc;
+    --danger: #bd3948;
+    --danger-bg: #fff0f1;
+    --info: #315eb5;
+    --info-bg: #edf3ff;
 
     /* Text Colors */
-    --text: #f1f5f9;
-    --text-muted: #94a3b8;
-    --text-dim: #475569;
+    --text: #202638;
+    --text-muted: #626b7d;
+    --text-dim: #8991a1;
 
     /* Spacing & Sizing */
-    --radius: 16px;
-    --radius-sm: 10px;
-    --radius-lg: 24px;
-    --radius-xl: 32px;
+    --radius: 14px;
+    --radius-sm: 9px;
+    --radius-lg: 20px;
+    --radius-xl: 26px;
 
     /* Shadows */
-    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
-    --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-    --shadow-lg: 0 25px 50px rgba(0, 0, 0, 0.6);
-    --card-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    --card-shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --shadow-sm: 0 2px 8px rgba(28, 38, 64, 0.05);
+    --shadow: 0 8px 24px rgba(28, 38, 64, 0.08);
+    --shadow-lg: 0 16px 40px rgba(28, 38, 64, 0.14);
+    --card-shadow: 0 4px 18px rgba(28, 38, 64, 0.06);
+    --card-shadow-hover: 0 10px 28px rgba(28, 38, 64, 0.1);
 
     /* Transitions */
     --transition-fast: 0.15s ease;
@@ -88,7 +87,7 @@ html {
 }
 
 body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background: var(--bg);
     color: var(--text);
     min-height: 100vh;
@@ -111,7 +110,7 @@ body::after {
     position: fixed;
     border-radius: 50%;
     filter: blur(100px);
-    opacity: 0.12;
+    opacity: 0.035;
     pointer-events: none;
     animation: drift 14s ease-in-out infinite alternate;
     z-index: 0;
@@ -203,8 +202,6 @@ a:hover {
    ----------------------------------------------------------------------------- */
 .card {
     background: var(--surface);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--card-shadow);
@@ -213,7 +210,7 @@ a:hover {
 }
 
 .card:hover {
-    border-color: var(--border-hover);
+    border-color: var(--border);
     box-shadow: var(--card-shadow-hover);
 }
 
@@ -239,7 +236,7 @@ a:hover {
     justify-content: center;
     gap: 0.5rem;
     padding: 0.875rem 1.75rem;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Montserrat', sans-serif;
     font-size: 0.9375rem;
     font-weight: 600;
     line-height: 1;
@@ -284,23 +281,23 @@ a:hover {
 .btn-success {
     background: linear-gradient(135deg, var(--success), #10b981);
     color: #fff;
-    box-shadow: 0 0 20px rgba(52, 211, 153, 0.35);
+    box-shadow: 0 3px 10px rgba(23, 132, 91, 0.14);
 }
 
 .btn-success:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 0 28px rgba(52, 211, 153, 0.5);
+    box-shadow: 0 5px 14px rgba(23, 132, 91, 0.18);
 }
 
 .btn-danger {
     background: linear-gradient(135deg, var(--danger), #ef4444);
     color: #fff;
-    box-shadow: 0 0 20px rgba(248, 113, 113, 0.35);
+    box-shadow: 0 3px 10px rgba(189, 57, 72, 0.14);
 }
 
 .btn-danger:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 0 28px rgba(248, 113, 113, 0.5);
+    box-shadow: 0 5px 14px rgba(189, 57, 72, 0.18);
 }
 
 .btn-sm {
@@ -346,7 +343,7 @@ a:hover {
     background: var(--bg-elevated);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    font-family: 'Inter', sans-serif;
+    font-family: 'Montserrat', sans-serif;
     font-size: 0.9375rem;
     color: var(--text);
     transition: all var(--transition);
@@ -357,7 +354,7 @@ a:hover {
 .form-textarea:focus {
     outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+    box-shadow: 0 0 0 3px rgba(81, 72, 200, 0.12);
 }
 
 .form-input::placeholder,
@@ -407,14 +404,12 @@ a:hover {
     align-items: center;
     gap: 0.75rem;
     padding: 0.875rem 1.125rem;
-    background: rgba(10, 10, 15, 0.95);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     box-shadow: var(--shadow-lg);
     font-size: 0.875rem;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Montserrat', sans-serif;
     color: var(--text);
     transform: translateX(calc(100% + 2rem));
     transition: transform var(--transition);
@@ -494,8 +489,8 @@ a:hover {
     display: inline-block;
     width: 16px;
     height: 16px;
-    border: 2px solid rgba(255, 255, 255, 0.3);
-    border-top-color: #fff;
+    border: 2px solid rgba(81, 72, 200, 0.18);
+    border-top-color: var(--accent);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
 }
@@ -1295,7 +1290,7 @@ a:hover {
     background: none;
     border: none;
     color: var(--text-muted);
-    font-family: 'Inter', sans-serif;
+    font-family: 'Montserrat', sans-serif;
     font-size: 0.875rem;
     font-weight: 500;
     cursor: pointer;
