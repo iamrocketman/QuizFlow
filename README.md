@@ -135,6 +135,8 @@ QuizFlow (Serverless)
    );
    ```
 
+   Apply the database schema and migrations before deploying. Serverless function startup does not create or migrate database tables.
+
 5. **Add Sample Quiz Data** (Optional but recommended for testing)
    ```sql
    -- Run test_quiz_data.sql in your database to add sample quizzes

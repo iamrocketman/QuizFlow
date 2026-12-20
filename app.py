@@ -139,17 +139,6 @@ class Payment(db.Model):
     subscription = db.relationship('Subscription', backref='payments')
 
 
-# Create tables and run migrations on startup
-with app.app_context():
-    db.create_all()
-    # Add quiz_access_code column if it doesn't exist yet
-    try:
-        with db.engine.connect() as _conn:
-            _conn.execute(db.text("ALTER TABLE quizzes ADD COLUMN quiz_access_code VARCHAR(20) UNIQUE"))
-            _conn.commit()
-    except Exception:
-        pass  # Column already exists
-
 # --- Helper function to find submission by ID ---
 def find_submission_by_id(submission_id):
     submission = Submission.query.filter_by(submission_id=submission_id).first()
