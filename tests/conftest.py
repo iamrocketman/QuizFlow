@@ -43,7 +43,7 @@ class Browser:
     def __init__(self, app):
         self.client = app.test_client()
 
-    def __call__(self, method, path, expect=200, **data):
+    def __call__(self, method, path, /, expect=200, **data):
         r = self.client.open("/api" + path, method=method, json=data if method != "GET" else None,
                              headers={"X-QuizFlow": "1"})
         assert r.status_code == expect, (r.status_code, r.get_data(as_text=True))

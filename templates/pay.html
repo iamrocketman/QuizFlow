@@ -1,26 +1,35 @@
 {% extends "base.html" %}
-{% block title %}Pay with bKash | QuizFlow{% endblock %}
+{% block title %}Pay for a plan | QuizFlow{% endblock %}
 {% block main %}
-<div class="wrap narrow band stack-lg">
+<div class="wrap narrow band">
   <form class="stack-lg" id="pay" novalidate>
-    <h1>Pay with bKash</h1>
-    <fieldset><legend class="label">Plan</legend><div class="pick">{% for name, plan in plans.items() %}
+    <div class="stack"><h1>Get a teacher account</h1><p class="muted">Pay from your phone, then tell us about the payment. Your login details appear as soon as we confirm it.</p></div>
+    <fieldset><legend class="label">1. Choose your plan</legend><div class="pick">{% for name, plan in plans.items() %}
       <label><input type="radio" name="plan" value="{{ name }}" data-price="{{ plan.price }}" {{ 'checked' if name == selected }}><span>{{ name }}</span><span class="num">{{ plan.price }} BDT</span></label>
     {% endfor %}</div></fieldset>
-    <div class="sheet stack">
-      <p>Use <strong>Send Money</strong> in bKash to send <strong class="num" id="amount">{{ plans[selected].price }} BDT</strong> to:</p>
-      <p class="row between"><strong class="codetext num" id="number">{{ bkash }}</strong><button class="btn plain small" type="button" id="copy">Copy number</button></p>
-    </div>
+    <fieldset><legend class="label">2. Choose how you pay</legend><div class="pick">{% for w in wallets %}
+      <label><input type="radio" name="method" value="{{ w.id }}" data-name="{{ w.name }}" data-number="{{ w.number }}" {{ 'checked' if loop.first }}><span>{{ w.name }}</span></label>
+    {% endfor %}</div></fieldset>
+    {% if wallets %}<section class="sheet stack" aria-live="polite">
+      <h2 class="label">3. Send Money in your <span data-wallet>{{ wallets[0].name }}</span> app</h2>
+      <p class="row between"><strong class="bigcode num" id="number">{{ wallets[0].number }}</strong><button class="btn plain small" type="button" id="copy">Copy</button></p>
+      <ol class="how">
+        <li>Open the <span data-wallet>{{ wallets[0].name }}</span> app and tap <strong>Send Money</strong>.</li>
+        <li>Paste the number above.</li>
+        <li>Amount: <strong class="num" id="amount">{{ plans[selected].price }} BDT</strong></li>
+        <li>Confirm with your PIN and keep the TrxID from the SMS.</li>
+      </ol>
+    </section>{% else %}<p class="notice">Payment details are not set up yet. Try again later.</p>{% endif %}
     <div class="stack">
-      <h2>Then send us the details</h2>
-      <label class="field"><span>Your email address</span><input name="email" type="email" maxlength="120" autocomplete="email" required><small>We send your sign-in details here.</small></label>
-      <label class="field"><span>Transaction ID</span><input name="trxId" maxlength="50" autocomplete="off" autocapitalize="characters" spellcheck="false" required><small>It is in the bKash confirmation message.</small></label>
-      <label class="field"><span>Payment screenshot</span><input name="screenshot" type="file" accept="image/png,image/jpeg" required></label>
+      <h2 class="label">4. Tell us about the payment</h2>
+      <label class="field"><span>Your email address</span><input name="email" type="email" maxlength="120" autocomplete="email" required><small>You will sign in with this. To renew, use the same address as before.</small></label>
+      <label class="field"><span>Number you sent from</span><input name="sender" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="01XXXXXXXXX" required></label>
+      <label class="field"><span>Transaction ID (TrxID)</span><input class="trx" name="trxId" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="From your confirmation SMS" required></label>
       <p class="error" role="alert"></p>
-      <button class="btn full">Send payment details</button>
+      <button class="btn full">I have paid</button>
+      <p class="muted small">We never ask for your PIN. Only send money to the number shown on this page.</p>
     </div>
   </form>
-  <section class="sheet stack" id="sent" tabindex="-1" hidden><h1>Payment details received</h1><p>We will check the transaction and email your sign-in details to <strong id="sent-to"></strong>.</p><a href="/">Back to the home page</a></section>
 </div>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/pay.js') }}" defer></script>{% endblock %}

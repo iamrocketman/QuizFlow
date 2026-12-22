@@ -48,7 +48,7 @@
 </div></section>
 
 <section class="band"><div class="wrap">
-  <div class="stack"><h2>Plans for teachers</h2><p class="muted">Students never pay. Each plan lasts 30 days, has no limit on students, and is paid with bKash.</p></div>
+  <div class="stack"><h2>Plans for teachers</h2><p class="muted">Students never pay. Each plan lasts 30 days, has no limit on students, and is paid with bKash, Nagad or Upay.</p></div>
   <div class="plans home-plans">{% for name, plan in plans.items() %}
     <section class="plan"><h3>{{ name }}</h3><strong class="num">{{ plan.price }} BDT</strong><span>{{ plan.quizzes }} quizzes</span><a class="btn plain" href="/pay?plan={{ name }}">Choose {{ name }}</a></section>
   {% endfor %}</div>

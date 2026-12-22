@@ -49,7 +49,7 @@ function frame(active, ...content) {
   const links = [["quizzes", "Quizzes"], ["results", "Results"],
     ...(me.role === "admin" ? [["payments", "Payments"], ["teachers", "Teachers"]] : [["account", "Account"]])];
   root.replaceChildren(el("div", { className: "wrap studio" },
-    el("nav", { className: "side", "aria-label": "Studio" }, links.map(([id, text]) => el("a", { href: "#" + id, "aria-current": id === active ? "page" : null }, text))),
+    el("nav", { className: "side", "aria-label": "Studio" }, links.map(([id, text]) => el("a", { href: "#" + id, "aria-current": id === active ? "page" : null }, text, id === "payments" && me.pendingPayments > 0 && el("strong", { "aria-label": `${me.pendingPayments} to check` }, String(me.pendingPayments))))),
     el("div", { className: "stack-lg", id: "view" }, ...content)));
 }
 
@@ -253,50 +253,52 @@ async function showResult(id) {
 function credentials(title, email, password, note) {
   return dialog(title, (close) => [
     el("p", {}, note),
-    el("p", {}, "Email: ", el("strong", {}, email), el("br"), "Temporary password: ", el("strong", { className: "codetext" }, password)),
-    el("p", { className: "muted" }, "This password is shown only once."),
+    el("p", {}, "Email: ", el("strong", {}, email), el("br"), "Password: ", el("strong", { className: "codetext" }, password)),
+    el("p", { className: "muted" }, "They choose their own password when they first sign in."),
     el("button", { className: "btn", onclick: () => close() }, "Done")]);
 }
 
 async function showPayments() {
   const { payments } = await api("/studio/payments");
-  frame("payments", el("h1", {}, "Payments"),
-    payments.length ? table(["Email", "Plan", "Transaction ID", "Sent", "Status", ""], payments.map((p) => [
-      p.email, `${p.plan}, ${p.amount} BDT`, el("span", { className: "codetext" }, p.trxId), formatDate(p.createdAt, true),
-      el("span", { className: "state" + (p.status === "approved" ? " on" : "") }, p.status[0].toUpperCase() + p.status.slice(1)),
-      el("button", { className: "btn small" + (p.status === "pending" ? "" : " plain"), onclick: () => reviewPayment(p) }, p.status === "pending" ? "Review" : "View")]))
-      : emptyPanel("No payments yet", "When a teacher sends bKash details, you check them here."));
+  me.pendingPayments = payments.filter((p) => p.status === "pending").length;
+  const label = { approved: "Received", rejected: "Not received" };
+  frame("payments", el("div", { className: "stack" }, el("h1", {}, "Payments"),
+    el("p", { className: "muted" }, "Check that the money is in your bKash, Nagad or Upay account, then press Received. The teacher sees their login details straight away.")),
+    payments.length ? table(["Teacher", "Paid", "TrxID", "Status"], payments.map((p) => [
+      el("div", {}, el("strong", {}, p.email), el("div", { className: "muted small" }, `${p.plan} plan, sent ${formatDate(p.createdAt, true)}`)),
+      el("div", {}, el("strong", { className: "num" }, `${p.amount} BDT`), el("div", { className: "muted small" }, p.method, p.sender ? ` from ${p.sender}` : "")),
+      el("span", { className: "codetext" }, p.trxId),
+      p.status === "pending" ? el("div", { className: "row" },
+        el("button", { className: "btn small", onclick: (e) => receivePayment(e.target, p) }, "Received"),
+        el("button", { className: "btn small danger", onclick: (e) => refusePayment(e.target, p) }, "Not received"))
+        : el("span", { className: "state" + (p.status === "approved" ? " on" : ""), title: p.reason }, label[p.status])]))
+      : emptyPanel("No payments yet", "When a teacher pays and sends the TrxID, you check it here."));
 }
 
-async function reviewPayment(p) {
-  const outcome = await dialog(p.status === "pending" ? "Check this payment" : `Payment ${p.status}`, (close) => {
-    const error = el("p", { className: "error", role: "alert" });
-    const reason = el("input", { maxLength: 500 });
-    return [
-      el("p", {}, `${p.email} says they sent `, el("strong", {}, `${p.amount} BDT`), ` for ${p.plan}. Transaction `, el("strong", { className: "codetext" }, p.trxId), "."),
-      el("a", { href: `/api/studio/payments/${p.id}/screenshot`, target: "_blank", rel: "noopener" }, el("img", { className: "shot", alt: "Payment screenshot. Opens full size.", src: `/api/studio/payments/${p.id}/screenshot` })),
-      ...(p.status === "pending" ? [
-        el("p", { className: "muted" }, "Find this transaction in your bKash account before you approve it."),
-        el("button", { className: "btn full", onclick: (e) => busy(e.target, async () => close(await api(`/studio/payments/${p.id}/approve`, { method: "POST" })), error) }, "Approve and give access"),
-        el("label", { className: "field" }, el("span", {}, "Or reject it, with a reason"), reason),
-        error,
-        el("div", { className: "row" }, el("button", { className: "btn danger", onclick: (e) => busy(e.target, async () => { await api(`/studio/payments/${p.id}/reject`, { method: "POST", data: { reason: reason.value } }); close({ rejected: true }); }, error) }, "Reject payment"),
-          el("button", { className: "btn plain", onclick: () => close() }, "Close"))]
-        : [p.reason && el("p", {}, `Reason: ${p.reason}`), el("button", { className: "btn plain", onclick: () => close() }, "Close")]),
-    ];
-  });
-  if (!outcome) return;
-  if (outcome.rejected) toast("Payment rejected");
-  else if (outcome.password) await credentials("Account created", outcome.email, outcome.password, outcome.emailed ? "We emailed these details to the teacher." : "The email could not be sent. Pass these details on yourself.");
-  else toast(`Plan renewed for ${outcome.email}`);
+async function receivePayment(button, p) {
+  if (!await confirmDialog("Is the money in your account?", `${p.amount} BDT by ${p.method}${p.sender ? ` from ${p.sender}` : ""}, TrxID ${p.trxId}. This gives ${p.email} access to the ${p.plan} plan.`, "Yes, received")) return;
+  const result = await busy(button, () => api(`/studio/payments/${p.id}/approve`, { method: "POST" }));
+  if (result?.password) await credentials("Account created", result.email, result.password, result.emailed ? "The teacher can now see these on their payment page, and we emailed them." : "The teacher can now see these on their payment page. The email was not sent, so pass them on if they ask.");
+  else if (result) toast(`Plan renewed for ${result.email}`);
+  await showPayments();
+}
+
+async function refusePayment(button, p) {
+  const reason = el("input", { maxLength: 500, placeholder: "We could not find this transaction in our account." });
+  const sure = await dialog("Mark as not received?", (close) => [
+    el("p", {}, `${p.email} will be asked to check TrxID ${p.trxId} and send the details again.`),
+    el("label", { className: "field" }, el("span", {}, "Message to the teacher (optional)"), reason),
+    el("div", { className: "row" }, el("button", { className: "btn danger", onclick: () => close(true) }, "Not received"), el("button", { className: "btn plain", onclick: () => close(false) }, "Cancel"))]);
+  if (!sure) return;
+  await busy(button, () => api(`/studio/payments/${p.id}/reject`, { method: "POST", data: { reason: reason.value } }));
   await showPayments();
 }
 
 async function showTeachers() {
   const { teachers } = await api("/studio/teachers");
   frame("teachers", el("h1", {}, "Teachers"),
-    teachers.length ? table(["Email", "Plan", "Quizzes", "Runs until", "Access", ""], teachers.map((t) => [
-      t.email, t.plan, `${t.used} of ${t.limit}`, formatDate(t.expiresAt), el("span", { className: "state" + (t.active ? " on" : "") }, t.active ? "Allowed" : "Blocked"),
+    teachers.length ? table(["Teacher", "Quizzes", "Access", ""], teachers.map((t) => [
+      el("div", {}, el("strong", {}, t.email), el("div", { className: "muted small" }, `${t.plan} until ${formatDate(t.expiresAt)}`)), `${t.used} of ${t.limit}`, el("span", { className: "state" + (t.active ? " on" : "") }, t.active ? "Allowed" : "Blocked"),
       el("div", { className: "row" },
         el("button", { className: "btn small plain", onclick: async (e) => {
           if (!await confirmDialog("Reset this password?", `${t.email} will be signed out and will need the new password.`, "Reset password")) return;

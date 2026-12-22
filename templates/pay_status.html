@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Your payment | QuizFlow{% endblock %}
+{% block head %}<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">{% endblock %}
+{% block main %}<div class="wrap narrow band"><section class="sheet timing stack" id="status" aria-live="polite"><p class="muted">Loading…</p></section></div>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/pay-status.js') }}" defer></script>{% endblock %}

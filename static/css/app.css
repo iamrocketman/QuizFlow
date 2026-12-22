@@ -220,7 +220,11 @@ td.wide { min-width: 13rem; overflow-wrap: anywhere; }
 .savebar { position: sticky; bottom: 0; background: var(--page); border-top: 1px solid var(--line); padding-block: .85rem; }
 dialog { border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; width: min(30rem, calc(100vw - 2rem)); color: inherit; }
 dialog::backdrop { background: rgb(37 40 46 / .5); }
-.shot { display: block; max-height: 60vh; margin-inline: auto; border: 1px solid var(--line); }
+.how { padding-left: 1.25rem; }
+.how li + li { margin-top: .3rem; }
+#number { font-size: clamp(1.35rem, 6vw, 1.75rem); letter-spacing: .04em; }
+.trx:not(:placeholder-shown) { text-transform: uppercase; }
+.secret { font-size: 1.125rem; overflow-wrap: anywhere; min-width: 0; }
 #toast { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); background: var(--ink); color: #fff; padding: .7rem 1.1rem; border-radius: var(--radius); max-width: calc(100vw - 2rem); z-index: 30; }
 #toast:empty { display: none; }
 

@@ -150,15 +150,18 @@ class Submission(db.Model):
 
 
 class PaymentRequest(db.Model):
-    """A bKash payment waiting for an admin to check it."""
+    """A mobile-wallet payment waiting for an admin to check it."""
     __tablename__ = "payment_requests"
     id = db.Column(db.Integer, primary_key=True)
     email = db.Column(db.String(120), nullable=False, index=True)
     trx_id = db.Column(db.String(50), unique=True, nullable=False)
     plan = db.Column(db.String(50), nullable=False)
     amount = db.Column(db.Integer, nullable=False)
-    screenshot = db.deferred(db.Column(db.LargeBinary))
-    screenshot_type = db.Column(db.String(20))
+    method = db.Column(db.String(10))
+    sender = db.Column(db.String(20))
+    # SHA-256 of the secret in the applicant's status link.
+    token_hash = db.Column(db.String(64), index=True)
+    created_account = db.Column(db.Boolean)
     status = db.Column(db.String(20), nullable=False, default="pending", index=True)
     reason = db.Column(db.Text)
     reviewed_at = db.Column(db.DateTime)

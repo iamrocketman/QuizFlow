@@ -1,11 +1,13 @@
-"""Teacher plans, paid by bKash and approved by an admin."""
+"""Teacher plans, paid by bKash, Nagad or Upay and approved by an admin."""
 import base64
-import binascii
+import hashlib
+import hmac
 import os
+import re
 import secrets
 from datetime import timedelta
 
-from flask import Blueprint, Response, request
+from flask import Blueprint, current_app, request
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash
@@ -24,64 +26,99 @@ PLANS = {
     "Standard": {"price": 1000, "quizzes": 15},
     "Premium": {"price": 1500, "quizzes": 20},
 }
-IMAGE_TYPES = ((b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff", "image/jpeg"))
+WALLETS = {"BKASH": "bKash", "NAGAD": "Nagad", "UPAY": "Upay"}
+DEFAULT_NUMBER = "01759954385"
+NOT_FOUND = "We could not find this transaction in our account."
 
 
-def bkash_number():
-    return os.getenv("BKASH_NUMBER", "01759954385")
+def wallets():
+    """Wallets people can pay to. Setting a number to nothing hides that wallet."""
+    numbers = ((key, name, os.getenv(f"{key}_NUMBER", DEFAULT_NUMBER).strip()) for key, name in WALLETS.items())
+    return [{"id": key, "name": name, "number": number} for key, name, number in numbers if number]
+
+
+def _hash(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _first_password(payment):
+    """The first password for an account, derived so that it never has to be stored."""
+    digest = hmac.new(current_app.secret_key.encode(), f"first-password:{payment.id}:{payment.token_hash}".encode(),
+                      hashlib.sha256).digest()
+    return base64.b32encode(digest).decode()[:14].lower()
 
 
 @bp.post("/payments")
 def submit_payment():
     key = client_key("payment")
-    check_rate(key, 8, 60)
+    check_rate(key, 10, 60)
     record_rate(key)
     data = body()
-    email = email_field(data)
-    trx_id = text_field(data, "trxId", "Transaction ID", 50).upper()
-    if not trx_id.isalnum() or len(trx_id) < 6:
-        raise ApiError("Enter the transaction ID exactly as bKash shows it.")
     plan = PLANS.get(str(data.get("plan")))
     if not plan:
         raise ApiError("Choose a plan.")
-    raw = data.get("screenshot") if isinstance(data.get("screenshot"), str) else ""
-    try:
-        image = base64.b64decode(raw.split(",", 1)[-1], validate=True)
-    except (binascii.Error, ValueError):
-        image = b""
-    kind = next((mime for magic, mime in IMAGE_TYPES if image.startswith(magic)), None)
-    if not kind:
-        raise ApiError("Add a PNG or JPG screenshot of the payment.")
-    db.session.add(PaymentRequest(email=email, trx_id=trx_id, plan=data["plan"], amount=plan["price"],
-                                  screenshot=image, screenshot_type=kind))
+    email = email_field(data)
+    method = str(data.get("method") or "")
+    if method not in {w["id"] for w in wallets()}:
+        raise ApiError("Choose how you paid.")
+    sender = re.sub(r"[\s-]", "", text_field(data, "sender", "The number you sent from", 20))
+    match = re.fullmatch(r"(?:\+?88)?(01[3-9]\d{8})", sender, re.ASCII)
+    if not match:
+        raise ApiError("Enter the number you sent from, like 01712345678.")
+    trx_id = re.sub(r"\s", "", text_field(data, "trxId", "The transaction ID", 40)).upper()
+    if not re.fullmatch(r"[A-Z0-9]{6,20}", trx_id):
+        raise ApiError("Enter the transaction ID from your confirmation SMS. It has only letters and numbers.")
+
+    token = secrets.token_urlsafe(24)
+    values = {"email": email, "plan": data["plan"], "amount": plan["price"], "method": method,
+              "sender": match.group(1), "token_hash": _hash(token), "status": "pending", "reason": None,
+              "reviewed_at": None, "created_at": utcnow()}
+    # A transaction that was turned down can be sent again, for example after a mix-up.
+    resent = db.session.execute(update(PaymentRequest).where(
+        PaymentRequest.trx_id == trx_id, PaymentRequest.status == "rejected").values(**values)).rowcount
+    if not resent:
+        db.session.add(PaymentRequest(trx_id=trx_id, **values))
     try:
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
-        raise ApiError("That transaction ID has already been submitted.", 409)
+        raise ApiError("This transaction ID has already been used. Check it and try again.", 409)
+
+    link = f"{request.url_root}pay/status#{token}"
     mailer.notify_admin(f"QuizFlow payment to check: {trx_id}",
-                        f"{email} paid {plan['price']} BDT for {data['plan']}.\nTransaction ID: {trx_id}")
-    mailer.send(email, "We received your QuizFlow payment details",
-                f"We are checking transaction {trx_id} for the {data['plan']} plan.\n"
-                "Your sign-in details will arrive at this address once it is confirmed.")
-    return ok()
+                        f"{email} says they sent {plan['price']} BDT by {WALLETS[method]} from {match.group(1)} "
+                        f"for {data['plan']}.\nTransaction ID: {trx_id}\n\nCheck it: {request.url_root}admin#payments")
+    mailer.send(email, "We are checking your QuizFlow payment",
+                f"Thank you. We are checking transaction {trx_id} for the {data['plan']} plan.\n\n"
+                f"Your login details will appear here as soon as it is confirmed:\n{link}\n\n"
+                "Keep this link private: anyone who has it can see your first password.")
+    return ok(token=token)
+
+
+@bp.post("/payments/status")
+def payment_status():
+    """What the applicant's status page shows. POST keeps the token out of server logs."""
+    token = text_field(body(), "token", "The link", 100)
+    payment = PaymentRequest.query.filter_by(token_hash=_hash(token)).first()
+    if not payment:
+        raise ApiError("This payment link is not valid.", 404)
+    data = {"status": payment.status, "email": payment.email, "plan": payment.plan, "amount": payment.amount,
+            "trxId": payment.trx_id, "reason": payment.reason}
+    if payment.status == "approved":
+        teacher = Teacher.query.filter_by(email=payment.email).first()
+        # Only until the teacher picks a password, and never for an account that already existed.
+        if payment.created_account and teacher and teacher.must_change_password and teacher.session_version == 1:
+            data["password"] = _first_password(payment)
+    return ok(**data)
 
 
 @bp.get("/studio/payments")
 @admin_required
 def list_payments():
-    rows = PaymentRequest.query.order_by(PaymentRequest.id.desc()).limit(300)
+    rows = PaymentRequest.query.order_by(PaymentRequest.status != "pending", PaymentRequest.created_at.desc()).limit(300)
     return ok(payments=[{"id": p.id, "email": p.email, "trxId": p.trx_id, "plan": p.plan, "amount": p.amount,
-                         "status": p.status, "reason": p.reason, "createdAt": iso(p.created_at)} for p in rows])
-
-
-@bp.get("/studio/payments/<int:payment_id>/screenshot")
-@admin_required
-def screenshot(payment_id):
-    payment = db.session.get(PaymentRequest, payment_id)
-    if not payment or not payment.screenshot:
-        raise ApiError("Screenshot not found.", 404)
-    return Response(payment.screenshot, mimetype=payment.screenshot_type)
+                         "method": WALLETS.get(p.method, "bKash"), "sender": p.sender, "status": p.status,
+                         "reason": p.reason, "createdAt": iso(p.created_at)} for p in rows])
 
 
 def _claim(payment_id, status, reason=None):
@@ -106,30 +143,31 @@ def approve(payment_id):
         teacher.expires_at = max(teacher.expires_at, now) + timedelta(days=PLAN_DAYS)
         teacher.is_active = True
     else:
-        password = secrets.token_urlsafe(12)
+        password = _first_password(payment)
         teacher = Teacher(email=payment.email, password_hash=generate_password_hash(password, method=HASH),
                           expires_at=now + timedelta(days=PLAN_DAYS))
         db.session.add(teacher)
+    payment.created_account = password is not None
     teacher.plan, teacher.quiz_limit, teacher.quizzes_used = payment.plan, PLANS[payment.plan]["quizzes"], 0
     db.session.commit()
     until = teacher.expires_at.strftime("%d %B %Y")
     text = f"Your payment is confirmed. Your {payment.plan} plan runs until {until}.\n\n"
     text += f"Sign in: {request.url_root}admin\nEmail: {teacher.email}\n"
-    if password:
-        text += f"Temporary password: {password}\n\nYou will be asked to change it when you sign in."
+    text += (f"First password: {password}\n\nYou will be asked to choose your own when you sign in."
+             if password else "Use the password you already have.")
     emailed = mailer.send(teacher.email, "Your QuizFlow account is ready", text)
-    # Shown to the admin once, so they can pass it on if the email fails.
     return ok(email=teacher.email, password=password, emailed=emailed)
 
 
 @bp.post("/studio/payments/<int:payment_id>/reject")
 @admin_required
 def reject(payment_id):
-    reason = text_field(body(), "reason", "A reason", 500)
+    reason = text_field(body(), "reason", "The reason", 500, required=False) or NOT_FOUND
     payment = _claim(payment_id, "rejected", reason)
     db.session.commit()
     emailed = mailer.send(payment.email, "We could not confirm your QuizFlow payment",
-                          f"Transaction {payment.trx_id} was not confirmed.\nReason: {reason}")
+                          f"Transaction {payment.trx_id} was not confirmed.\n{reason}\n\n"
+                          f"Check the details and send them again: {request.url_root}pay?plan={payment.plan}")
     return ok(emailed=emailed)
 
 

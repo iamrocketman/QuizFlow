@@ -192,8 +192,12 @@ def _register_pages(app, billing, on_vercel):
     @app.get("/pay")
     def pay_page():
         plan = request.args.get("plan")
-        return render_template("pay.html", plans=billing.PLANS, bkash=billing.bkash_number(),
+        return render_template("pay.html", plans=billing.PLANS, wallets=billing.wallets(),
                                selected=plan if plan in billing.PLANS else "Standard")
+
+    @app.get("/pay/status")
+    def pay_status_page():
+        return render_template("pay_status.html")
 
     for old, new in OLD_URLS.items():
         app.add_url_rule(old, "old_" + old.strip("/").replace(".", "_"), lambda new=new: redirect(new, 301))

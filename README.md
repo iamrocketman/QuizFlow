@@ -8,7 +8,7 @@ Python (Flask) and PostgreSQL, with plain HTML, CSS and JavaScript. No build ste
 
 - **Students** join with a code. Answers save as they work, the clock runs on the server, and each email address gets one attempt per quiz. Results can be printed or saved as a PDF.
 - **Teachers** write multiple-choice and written questions, open and close quizzes, mark written answers and download results as a CSV. They see only their own quizzes, and their plan limits how many they can create.
-- **The admin** sees every quiz and result, checks bKash payments and manages teacher accounts. Approving a payment creates or renews the teacher's account.
+- **The admin** sees every quiz and result, checks bKash, Nagad and Upay payments, and manages teacher accounts. Approving a payment creates or renews the teacher's account and shows them their login details straight away.
 
 ## Run it locally
 
@@ -52,7 +52,7 @@ TEST_DATABASE_URL=postgresql://localhost/quizflow_test pytest   # wipes that dat
 ## Known limits
 
 - Student email addresses are not verified, so someone who knows the code can sit a quiz under another person's address. Results stay private to the browser that took the quiz.
-- Payments are checked by hand. There is no bKash API integration.
+- Payments are checked by hand. There is no bKash, Nagad or Upay API integration.
 
 ## License
 

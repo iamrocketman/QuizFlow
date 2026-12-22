@@ -11,7 +11,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from .core import (ApiError, apply_totals, body, check_rate, client_key, int_field, iso, load_staff, new_code,
                    ok, record_rate, staff_required, text_field)
-from .models import Attempt, Question, Quiz, Submission, Teacher, User, db, utcnow
+from .models import Attempt, PaymentRequest, Question, Quiz, Submission, Teacher, User, db, utcnow
 
 bp = Blueprint("studio", __name__, url_prefix="/api")
 
@@ -22,7 +22,8 @@ DUMMY_HASH = generate_password_hash("unused", method=HASH)
 
 def _me():
     if g.role == "admin":
-        return {"role": "admin", "name": os.getenv("ADMIN_USERNAME", "admin")}
+        return {"role": "admin", "name": os.getenv("ADMIN_USERNAME", "admin"),
+                "pendingPayments": PaymentRequest.query.filter_by(status="pending").count()}
     t = g.teacher
     return {"role": "teacher", "name": t.email, "mustChangePassword": t.must_change_password,
             "plan": {"name": t.plan, "limit": t.quiz_limit, "used": t.quizzes_used,

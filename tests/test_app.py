@@ -1,4 +1,3 @@
-import base64
 from datetime import timedelta
 
 import pytest
@@ -6,8 +5,6 @@ from sqlalchemy import create_engine, text
 
 from quizflow import OLD_URLS, create_app
 from quizflow.models import Attempt, Question, Quiz, Teacher, db, utcnow
-
-PNG = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 50).decode()
 
 
 def mc(text="2+2?", correct=1):
@@ -174,20 +171,59 @@ def test_deleting_a_quiz_keeps_results_and_csv_is_safe(admin, browser):
     assert "'=HYPERLINK" in csv and "Maths" in csv
 
 
-def pay(browser, admin, email="t@school.edu", trx="TRX12345", plan="Basic"):
-    browser()("POST", "/payments", plan=plan, email=email, trxId=trx, screenshot=PNG)
+def send_payment(browser, expect=200, **over):
+    data = {"plan": "Basic", "email": "t@school.edu", "method": "BKASH", "sender": "01712 345678", "trxId": "TRX12345"}
+    return browser()("POST", "/payments", expect=expect, **{**data, **over}).get("token")
+
+
+def pay(browser, admin, trx="TRX12345", plan="Basic"):
+    token = send_payment(browser, trxId=trx, plan=plan)
     pid = admin("GET", "/studio/payments")["payments"][0]["id"]
-    return pid, admin("POST", f"/studio/payments/{pid}/approve")
+    return pid, admin("POST", f"/studio/payments/{pid}/approve"), token
+
+
+@pytest.mark.parametrize("bad", [{"plan": "Free"}, {"method": "CASH"}, {"sender": "0123"}, {"trxId": "ab-c"},
+                                 {"email": "nope"}, {"trxId": ""}])
+def test_bad_payment_details_are_refused(browser, bad):
+    send_payment(browser, expect=400, **bad)
+
+
+def test_login_details_appear_when_the_payment_is_received(admin, browser):
+    token = send_payment(browser, trxId="9ab3 cd45ef", method="NAGAD", sender="+8801712345678")
+    b = browser()
+    status = lambda t=token: b("POST", "/payments/status", token=t)
+    assert status()["status"] == "pending" and "password" not in status()
+    b("POST", "/payments/status", token="guess", expect=404)
+    row = admin("GET", "/studio/payments")["payments"][0]
+    assert (row["trxId"], row["method"], row["sender"]) == ("9AB3CD45EF", "Nagad", "01712345678")
+    assert admin("GET", "/staff/me")["me"]["pendingPayments"] == 1
+    approved = admin("POST", f"/studio/payments/{row['id']}/approve")
+    assert status()["password"] == approved["password"]
+    b("POST", "/staff/login", username="t@school.edu", password=status()["password"])
+    # A stranger who pays for someone else's address must not learn their password.
+    _, _, second = pay(browser, admin, trx="OTHER123")
+    assert status(second)["status"] == "approved" and "password" not in status(second)
+    b("POST", "/staff/password", current=approved["password"], new="a-new-password")
+    assert "password" not in status()
+
+
+def test_payment_not_received_can_be_sent_again(admin, browser):
+    token = send_payment(browser)
+    send_payment(browser, expect=409)
+    pid = admin("GET", "/studio/payments")["payments"][0]["id"]
+    admin("POST", f"/studio/payments/{pid}/reject")
+    seen = browser()("POST", "/payments/status", token=token)
+    assert seen["status"] == "rejected" and "could not find" in seen["reason"]
+    again = send_payment(browser, plan="Premium")
+    assert browser()("POST", "/payments/status", token=again)["plan"] == "Premium"
+    browser()("POST", "/payments/status", token=token, expect=404)
+    assert len(admin("GET", "/studio/payments")["payments"]) == 1
 
 
 def test_payment_to_teacher_account(app, admin, browser):
-    b = browser()
-    b("POST", "/payments", plan="Free", email="t@s.co", trxId="TRX12345", screenshot=PNG, expect=400)
-    b("POST", "/payments", plan="Basic", email="t@s.co", trxId="TRX12345", screenshot="PHN2Zz4=", expect=400)
-    pid, account = pay(browser, admin)
+    pid, account, _ = pay(browser, admin)
     admin("POST", f"/studio/payments/{pid}/approve", expect=409)
-    b("POST", "/payments", plan="Basic", email="t@s.co", trxId="trx12345", screenshot=PNG, expect=409)
-    assert admin.client.get(f"/api/studio/payments/{pid}/screenshot").mimetype == "image/png"
+    send_payment(browser, trxId="trx12345", expect=409)
 
     t = browser()
     me = t("POST", "/staff/login", username="T@school.edu", password=account["password"])["me"]
@@ -220,7 +256,7 @@ def test_payment_to_teacher_account(app, admin, browser):
 
 
 def test_teacher_only_sees_own_results(admin, browser):
-    _, account = pay(browser, admin)
+    _, account, _ = pay(browser, admin)
     t = browser()
     t("POST", "/staff/login", username="t@school.edu", password=account["password"])
     make_quiz(admin)
@@ -237,7 +273,7 @@ def test_teacher_only_sees_own_results(admin, browser):
 
 def test_pages_old_links_and_private_files(app):
     c = app.test_client()
-    for path in ("/", "/join", "/quiz", "/admin", "/pricing", "/pay?plan=Premium"):
+    for path in ("/", "/join", "/quiz", "/admin", "/pricing", "/pay?plan=Premium", "/pay/status"):
         r = c.get(path)
         assert r.status_code == 200 and "js/common.js?v=" in r.text
         assert "default-src 'self'" in r.headers["Content-Security-Policy"]
