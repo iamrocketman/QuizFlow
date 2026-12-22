@@ -168,8 +168,9 @@ def _register_pages(app, billing, on_vercel):
 
     @app.get("/api/health")
     def health():
-        if missing_settings(app.config):
-            return jsonify(status="not configured"), 503
+        missing = missing_settings(app.config)
+        if missing:  # names only, never values; the API stays off until these are set
+            return jsonify(status="not configured", missing=[m.split()[0] for m in missing]), 503
         try:
             db.session.execute(text("SELECT 1"))
         except SQLAlchemyError:

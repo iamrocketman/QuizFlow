@@ -253,7 +253,8 @@ def test_unconfigured_site_shows_pages_but_no_api(settings):
     base = {"DATABASE_URL": "", "SECRET_KEY": "", "ADMIN_PASSWORD": ""}
     c = create_app({**base, **settings}).test_client()
     assert c.get("/").status_code == 200
-    assert c.get("/api/health").status_code == 503
+    health = c.get("/api/health")
+    assert health.status_code == 503 and "ADMIN_PASSWORD" in health.get_json()["missing"]
     r = c.post("/api/staff/login", json={"username": "admin", "password": "admin123"}, headers={"X-QuizFlow": "1"})
     assert r.status_code == 503
 

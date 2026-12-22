@@ -25,7 +25,7 @@ For a quick look without PostgreSQL, set `DATABASE_URL=sqlite:////tmp/quizflow.d
 
 1. Import the repository.
 2. Under **Settings → Environment Variables**, set `DATABASE_URL`, `SECRET_KEY` and `ADMIN_PASSWORD`. `.env.example` lists the optional ones, including email.
-3. Redeploy, then open `/api/health`. It should say `ok`. `not configured` means a required variable is missing (the server log names it), or the admin password is too common.
+3. Redeploy, then open `/api/health`. It should say `ok`. `not configured` comes with the names of the variables to fix; `ADMIN_PASSWORD` is also listed if it is too common.
 
 Tables are created on the first API request. An older QuizFlow database is upgraded in place: missing columns are added and nothing is removed.
 
