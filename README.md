@@ -48,7 +48,6 @@ TEST_DATABASE_URL=postgresql://localhost/quizflow_test pytest   # wipes that dat
 | `quizflow/billing.py` | Plans, payments, teacher accounts |
 | `quizflow/schema.py` | Table creation and upgrades |
 | `templates/`, `static/` | Pages, styles, scripts, fonts |
-| `samples/` | Example quizzes in SQL |
 
 ## Known limits
 

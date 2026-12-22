@@ -46,3 +46,7 @@ node_modules/
 # Logs
 *.log
 logs/
+
+# Local databases
+*.db
+instance/
