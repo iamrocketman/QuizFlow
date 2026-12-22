@@ -85,7 +85,7 @@ function go(hash) { if (location.hash === hash) route(); else location.hash = ha
 function table(headings, rows) {
   return el("div", { className: "panel scroll" }, el("table", {},
     el("thead", {}, el("tr", {}, headings.map((h) => el("th", { scope: "col" }, h || el("span", { className: "sr" }, "Actions"))))),
-    el("tbody", {}, rows.map((cells) => el("tr", {}, cells.map((c, i) => el("td", { className: i === 0 ? "wide" : "" }, c)))))));
+    el("tbody", {}, rows.map((cells) => el("tr", {}, cells.map((c, i) => el("td", { className: i === 0 ? "wide" : "", "data-label": i && headings[i] ? headings[i] : null }, c)))))));
 }
 const emptyPanel = (title, text, action) => el("div", { className: "panel empty stack" }, el("h2", {}, title), el("p", { className: "muted" }, text), action);
 

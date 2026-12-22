@@ -8,41 +8,51 @@
     <form action="/join" method="get">
       <label class="label" for="code">Have a quiz code?</label>
       <div class="codebar">
-        <input class="code" id="code" name="code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code from your teacher" required>
+        <input class="code" id="code" name="code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter your code" required>
         <button class="btn">Join quiz</button>
       </div>
     </form>
+    <p class="for-teachers">Teaching a class? <a href="/admin">Sign in to write a quiz</a></p>
   </div>
-  <div class="sheet timing" id="sample" aria-label="Sample question"></div>
+  <div class="sheet timing" id="sample" role="region" aria-label="Sample quiz"></div>
 </div></section>
 
-<section class="band"><div class="wrap">
+<section class="band on-white"><div class="wrap">
   <h2>From question to mark sheet</h2>
   <ol class="steps">
-    <li><span class="bubble" aria-hidden="true">1</span><h3>Write the quiz</h3><p class="muted">Mix multiple-choice and written questions, then set the time limit and pass mark.</p></li>
-    <li><span class="bubble" aria-hidden="true">2</span><h3>Open it and share the code</h3><p class="muted">Students need only a browser, their name and an email address. Close the quiz whenever you like.</p></li>
-    <li><span class="bubble" aria-hidden="true">3</span><h3>Read the results</h3><p class="muted">Multiple choice is already marked. Mark the written answers yourself, then download everything as a CSV.</p></li>
+    <li>
+      <div class="peek" aria-hidden="true"><p><strong>Which of these is capital?</strong></p>
+        <p class="line"><span class="bubble">A</span>A river</p><p class="line"><span class="bubble full">B</span>A sewing machine</p><p class="line"><span class="bubble">C</span>Farmland</p></div>
+      <h3>1. Write the quiz</h3><p class="muted">Type a question and shade the right answer. Add written questions too, then set the time limit and pass mark.</p>
+    </li>
+    <li>
+      <div class="peek center" aria-hidden="true"><span class="state on">Open</span><span class="bigcode">MKK2Z6</span><span class="muted small">12 questions, 20 minutes</span></div>
+      <h3>2. Share the code</h3><p class="muted">Open the quiz and put the code on the board. Students need a browser, their name and an email address.</p>
+    </li>
+    <li>
+      <div class="peek" aria-hidden="true">{% for name, marks in [("Asha", "1110111101"), ("Rafi", "1101110100"), ("Nadia", "1111111011")] %}
+        <p class="mark-row"><span>{{ name }}</span><span class="tally">{% for m in marks %}<i{% if m == "1" %} class="right"{% endif %}></i>{% endfor %}</span><strong class="num">{{ marks.count("1") }}/10</strong></p>{% endfor %}</div>
+      <h3>3. Read the results</h3><p class="muted">Multiple choice is already marked. Mark the written answers yourself, then download everything as a CSV.</p>
+    </li>
   </ol>
 </div></section>
 
-<section class="band"><div class="wrap split">
+<section class="band on-ink"><div class="wrap">
   <h2>What happens during a quiz</h2>
-  <dl class="facts">
+  <dl class="cases">
     <div><dt>The connection drops</dt><dd>Answers save as students work. They can reload the page, or rejoin with the same code and email, and carry on.</dd></div>
     <div><dt>Time runs out</dt><dd>The quiz submits itself. The clock runs on the server, so reloading does not add time.</dd></div>
     <div><dt>Someone tries twice</dt><dd>Each email address gets one attempt at each quiz.</dd></div>
-    <div><dt>The questions are in Bangla</dt><dd>প্রশ্ন ও উত্তর বাংলায় লেখা যায়। Questions, options and written answers all accept Bangla.</dd></div>
+    <div><dt>প্রশ্ন বাংলায় হলে</dt><dd>Questions, options and written answers all accept Bangla. প্রশ্ন ও উত্তর বাংলায় লেখা যায়।</dd></div>
   </dl>
 </div></section>
 
-<section class="band"><div class="wrap split">
-  <div class="stack"><h2>Plans for teachers</h2><p class="muted">Students never pay. Plans last 30 days and are paid with bKash.</p></div>
-  <div class="scroll"><table>
-    <thead><tr><th>Plan</th><th>Quizzes</th><th>Price</th><th><span class="sr">Choose</span></th></tr></thead>
-    <tbody>{% for name, plan in plans.items() %}
-      <tr><td><strong>{{ name }}</strong></td><td>{{ plan.quizzes }}</td><td class="num">{{ plan.price }} BDT</td><td><a href="/pay?plan={{ name }}">Choose {{ name }}</a></td></tr>
-    {% endfor %}</tbody>
-  </table></div>
+<section class="band"><div class="wrap">
+  <div class="stack"><h2>Plans for teachers</h2><p class="muted">Students never pay. Each plan lasts 30 days, has no limit on students, and is paid with bKash.</p></div>
+  <div class="plans home-plans">{% for name, plan in plans.items() %}
+    <section class="plan"><h3>{{ name }}</h3><strong class="num">{{ plan.price }} BDT</strong><span>{{ plan.quizzes }} quizzes</span><a class="btn plain" href="/pay?plan={{ name }}">Choose {{ name }}</a></section>
+  {% endfor %}</div>
+  <p class="muted"><a href="/pricing">How payment and renewal work</a></p>
 </div></section>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/home.js') }}" defer></script>{% endblock %}

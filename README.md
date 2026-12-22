@@ -56,4 +56,4 @@ TEST_DATABASE_URL=postgresql://localhost/quizflow_test pytest   # wipes that dat
 
 ## License
 
-MIT. See `LICENSE`. The Anek Bangla font is under the SIL Open Font License.
+MIT. See `LICENSE`. The Montserrat and Anek Bangla fonts are under the SIL Open Font License.
