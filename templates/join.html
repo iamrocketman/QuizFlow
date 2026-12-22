@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Join a quiz | QuizFlow{% endblock %}
+{% block main %}
+<div class="wrap narrow band"><form class="sheet timing stack" id="join" novalidate>
+  <h1>Join a quiz</h1>
+  <p class="muted">The clock does not start until you press Start on the next page.</p>
+  <label class="field"><span>Access code</span><input class="code" name="code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
+  <label class="field"><span>Full name</span><input name="name" maxlength="100" autocomplete="name" required><small>Your teacher sees this name on your result.</small></label>
+  <label class="field"><span>Email address</span><input name="email" type="email" maxlength="120" autocomplete="email" required><small>You get one attempt per email address.</small></label>
+  <p class="error" role="alert"></p>
+  <button class="btn full">Continue</button>
+</form></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/join.js') }}" defer></script>{% endblock %}

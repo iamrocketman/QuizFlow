@@ -10,6 +10,7 @@ env/
 .env.local
 .env.development
 .env.production
+!.env.example
 
 # Python
 __pycache__/
@@ -36,10 +37,8 @@ Thumbs.db
 *.tmp
 *.bak
 
-# Development and test files
-test_*.py
-*_test.py
-migrate_*.py
+# Tests
+.pytest_cache/
 
 # Node modules (if any JS tools added later)
 node_modules/

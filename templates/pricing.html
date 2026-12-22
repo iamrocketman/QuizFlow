@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Plans for teachers | QuizFlow{% endblock %}
+{% block main %}
+<div class="wrap band stack-lg">
+  <div class="stack"><h1>Plans for teachers</h1><p class="muted">Every plan lasts {{ days }} days, with no limit on students. The only difference is how many quizzes you can create.</p></div>
+  <div class="plans">{% for name, plan in plans.items() %}
+    <section class="plan"><h2>{{ name }}</h2><strong class="num">{{ plan.price }} BDT</strong><span>{{ plan.quizzes }} quizzes in {{ days }} days</span><a class="btn plain" href="/pay?plan={{ name }}">Choose {{ name }}</a></section>
+  {% endfor %}</div>
+  <div class="split"><h2>How payment works</h2><dl class="facts">
+    <div><dt>Send the money with bKash</dt><dd>Then give us the transaction ID and a screenshot on the next page.</dd></div>
+    <div><dt>We check it by hand</dt><dd>Your sign-in details are emailed to you after the payment is confirmed.</dd></div>
+    <div><dt>Renewing early</dt><dd>Pay with the same email address. Unused days are added to the new plan, and your quiz count starts again.</dd></div>
+    <div><dt>When a plan ends</dt><dd>Your quizzes and results stay. You need a current plan to create or open a quiz.</dd></div>
+  </dl></div>
+</div>
+{% endblock %}

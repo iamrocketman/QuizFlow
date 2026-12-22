@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Teacher studio | QuizFlow{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block header %}<header class="site-head"><div class="wrap">
+  <a class="brand" href="/"><i></i><i></i> QuizFlow</a><nav id="account" aria-label="Account"></nav>
+</div></header>{% endblock %}
+{% block main %}<div id="studio"><p class="wrap band muted">Loading…</p></div>{% endblock %}
+{% block footer %}{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/studio.js') }}" defer></script>{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}QuizFlow: timed classroom quizzes, marked on submission{% endblock %}
+{% block main %}
+<section class="hero"><div class="wrap">
+  <div>
+    <h1>Pencils down. Marks up.</h1>
+    <p class="lead">Set a timed quiz, share one code, and every multiple-choice answer is marked the moment a student submits.</p>
+    <form action="/join" method="get">
+      <label class="label" for="code">Have a quiz code?</label>
+      <div class="codebar">
+        <input class="code" id="code" name="code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code from your teacher" required>
+        <button class="btn">Join quiz</button>
+      </div>
+    </form>
+  </div>
+  <div class="sheet timing" id="sample" aria-label="Sample question"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>From question to mark sheet</h2>
+  <ol class="steps">
+    <li><span class="bubble" aria-hidden="true">1</span><h3>Write the quiz</h3><p class="muted">Mix multiple-choice and written questions, then set the time limit and pass mark.</p></li>
+    <li><span class="bubble" aria-hidden="true">2</span><h3>Open it and share the code</h3><p class="muted">Students need only a browser, their name and an email address. Close the quiz whenever you like.</p></li>
+    <li><span class="bubble" aria-hidden="true">3</span><h3>Read the results</h3><p class="muted">Multiple choice is already marked. Mark the written answers yourself, then download everything as a CSV.</p></li>
+  </ol>
+</div></section>
+
+<section class="band"><div class="wrap split">
+  <h2>What happens during a quiz</h2>
+  <dl class="facts">
+    <div><dt>The connection drops</dt><dd>Answers save as students work. They can reload the page, or rejoin with the same code and email, and carry on.</dd></div>
+    <div><dt>Time runs out</dt><dd>The quiz submits itself. The clock runs on the server, so reloading does not add time.</dd></div>
+    <div><dt>Someone tries twice</dt><dd>Each email address gets one attempt at each quiz.</dd></div>
+    <div><dt>The questions are in Bangla</dt><dd>প্রশ্ন ও উত্তর বাংলায় লেখা যায়। Questions, options and written answers all accept Bangla.</dd></div>
+  </dl>
+</div></section>
+
+<section class="band"><div class="wrap split">
+  <div class="stack"><h2>Plans for teachers</h2><p class="muted">Students never pay. Plans last 30 days and are paid with bKash.</p></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Plan</th><th>Quizzes</th><th>Price</th><th><span class="sr">Choose</span></th></tr></thead>
+    <tbody>{% for name, plan in plans.items() %}
+      <tr><td><strong>{{ name }}</strong></td><td>{{ plan.quizzes }}</td><td class="num">{{ plan.price }} BDT</td><td><a href="/pay?plan={{ name }}">Choose {{ name }}</a></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</div></section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/home.js') }}" defer></script>{% endblock %}

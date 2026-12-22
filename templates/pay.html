@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Pay with bKash | QuizFlow{% endblock %}
+{% block main %}
+<div class="wrap narrow band stack-lg">
+  <form class="stack-lg" id="pay" novalidate>
+    <h1>Pay with bKash</h1>
+    <fieldset><legend class="label">Plan</legend><div class="pick">{% for name, plan in plans.items() %}
+      <label><input type="radio" name="plan" value="{{ name }}" data-price="{{ plan.price }}" {{ 'checked' if name == selected }}><span>{{ name }}</span><span class="num">{{ plan.price }} BDT</span></label>
+    {% endfor %}</div></fieldset>
+    <div class="sheet stack">
+      <p>Use <strong>Send Money</strong> in bKash to send <strong class="num" id="amount">{{ plans[selected].price }} BDT</strong> to:</p>
+      <p class="row between"><strong class="codetext num" id="number">{{ bkash }}</strong><button class="btn plain small" type="button" id="copy">Copy number</button></p>
+    </div>
+    <div class="stack">
+      <h2>Then send us the details</h2>
+      <label class="field"><span>Your email address</span><input name="email" type="email" maxlength="120" autocomplete="email" required><small>We send your sign-in details here.</small></label>
+      <label class="field"><span>Transaction ID</span><input name="trxId" maxlength="50" autocomplete="off" autocapitalize="characters" spellcheck="false" required><small>It is in the bKash confirmation message.</small></label>
+      <label class="field"><span>Payment screenshot</span><input name="screenshot" type="file" accept="image/png,image/jpeg" required></label>
+      <p class="error" role="alert"></p>
+      <button class="btn full">Send payment details</button>
+    </div>
+  </form>
+  <section class="sheet stack" id="sent" tabindex="-1" hidden><h1>Payment details received</h1><p>We will check the transaction and email your sign-in details to <strong id="sent-to"></strong>.</p><a href="/">Back to the home page</a></section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/pay.js') }}" defer></script>{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Quiz | QuizFlow{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block header %}{% endblock %}
+{% block main %}
+<div id="quiz"><p class="wrap band muted">Loading your quiz…</p></div>
+<noscript><p class="wrap band">QuizFlow needs JavaScript to run a quiz.</p></noscript>
+{% endblock %}
+{% block footer %}{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/quiz.js') }}" defer></script>{% endblock %}

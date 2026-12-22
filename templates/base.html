@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}QuizFlow{% endblock %}</title>
+<meta name="description" content="{% block description %}Timed quizzes for classrooms. Students join with a code and get their marks as soon as they submit.{% endblock %}">
+<meta name="theme-color" content="#fbeef3">
+<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+<link rel="preload" href="{{ url_for('static', filename='fonts/anek-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+{% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{% block header %}
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="/"><i></i><i></i> QuizFlow</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="/pricing">Plans</a>
+    <a href="/admin">Teacher sign-in</a>
+    <a href="/join">Join a quiz</a>
+  </nav>
+</div></header>
+{% endblock %}
+<main id="main">{% block main %}{% endblock %}</main>
+{% block footer %}
+<footer class="site-foot"><div class="wrap row between">
+  <span>QuizFlow</span>
+  <span class="row"><a href="/pricing">Plans</a><a href="/admin">Teacher sign-in</a></span>
+</div></footer>
+{% endblock %}
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="{{ url_for('static', filename='js/common.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+{% if analytics %}<script defer src="/_vercel/insights/script.js"></script>{% endif %}
+</body>
+</html>
