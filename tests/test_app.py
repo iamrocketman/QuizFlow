@@ -259,6 +259,29 @@ def test_unconfigured_site_shows_pages_but_no_api(settings):
     assert r.status_code == 503
 
 
+def test_signing_key_is_created_once_and_shared(app, db_url):
+    settings = {"DATABASE_URL": db_url, "SECRET_KEY": "", "ADMIN_PASSWORD": "correct-horse"}
+    one, two = create_app(settings), create_app(settings)
+    c = one.test_client()
+    headers = {"X-QuizFlow": "1"}
+    r = c.post("/api/staff/login", json={"username": "admin", "password": "correct-horse"}, headers=headers)
+    assert r.status_code == 200
+    other = two.test_client()
+    other.set_cookie("session", c.get_cookie("session").value)
+    assert other.get("/api/staff/me").status_code == 200
+    assert one.secret_key == two.secret_key and len(one.secret_key) == 64
+    for a in (one, two):
+        with a.app_context():
+            db.session.remove()
+            db.engine.dispose()
+
+
+def test_unreachable_database_gives_a_clear_error(tmp_path):
+    c = create_app({"DATABASE_URL": f"sqlite:///{tmp_path}/no/such/dir.db", "SECRET_KEY": "",
+                    "ADMIN_PASSWORD": "correct-horse"}).test_client()
+    assert c.get("/api/staff/me").status_code == 503
+
+
 LEGACY = """
 CREATE TABLE users (id {pk}, name VARCHAR(255) NOT NULL, email VARCHAR(255) UNIQUE NOT NULL, password VARCHAR(255) NOT NULL, created_at TIMESTAMP);
 CREATE TABLE quizzes (id {pk}, title VARCHAR(255) NOT NULL, description TEXT, time_limit INTEGER, is_active BOOLEAN, quiz_access_code VARCHAR(20) UNIQUE, created_at TIMESTAMP);

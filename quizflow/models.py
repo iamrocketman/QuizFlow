@@ -165,6 +165,12 @@ class PaymentRequest(db.Model):
     created_at = db.Column(db.DateTime, default=utcnow)
 
 
+class Setting(db.Model):
+    __tablename__ = "app_settings"
+    key = db.Column(db.String(50), primary_key=True)
+    value = db.Column(db.Text, nullable=False)
+
+
 class RateEvent(db.Model):
     __tablename__ = "rate_events"
     id = db.Column(db.Integer, primary_key=True)

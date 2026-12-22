@@ -2,21 +2,23 @@
 import hashlib
 import logging
 import os
+import secrets
 from datetime import timedelta
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, redirect, render_template, request
+from flask.sessions import SecureCookieSessionInterface
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .core import ApiError
-from .models import db
+from .models import Setting, db
 from .schema import ensure_schema
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REQUIRED = ("DATABASE_URL", "SECRET_KEY", "ADMIN_PASSWORD")
+REQUIRED = ("DATABASE_URL", "ADMIN_PASSWORD")
 WEAK_PASSWORDS = {"admin", "admin123", "password", "changeme"}
 
 CSP = ("default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; "
@@ -37,10 +39,37 @@ def missing_settings(config):
     return missing
 
 
+def stored_secret_key(app):
+    """The signing key kept in the database, created on first use."""
+    ensure_schema(app)
+    row = db.session.get(Setting, "secret_key")
+    if not row:
+        db.session.add(Setting(key="secret_key", value=secrets.token_hex(32)))
+        try:
+            db.session.commit()
+        except IntegrityError:  # another instance created it first
+            db.session.rollback()
+        row = db.session.get(Setting, "secret_key")
+    return row.value
+
+
+class Sessions(SecureCookieSessionInterface):
+    """Finds the signing key before the first session is read, if SECRET_KEY is not set."""
+
+    def open_session(self, app, request):
+        if not app.secret_key and request.path.startswith("/api/") and not missing_settings(app.config):
+            try:
+                app.secret_key = stored_secret_key(app)
+            except SQLAlchemyError:
+                db.session.rollback()
+                app.logger.exception("Could not load the signing key")
+        return super().open_session(app, request)
+
+
 def create_app(overrides=None):
     load_dotenv(os.path.join(ROOT, ".env"))
     app = Flask(__name__, root_path=ROOT, static_folder="static", template_folder="templates")
-    settings = {name: os.getenv(name, "") for name in REQUIRED}
+    settings = {name: os.getenv(name, "") for name in (*REQUIRED, "SECRET_KEY")}
     settings.update(overrides or {})
     app.config.update(settings)
 
@@ -61,6 +90,7 @@ def create_app(overrides=None):
     if on_vercel or os.getenv("TRUST_PROXY", "").lower() == "true":
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     db.init_app(app)
+    app.session_interface = Sessions()
 
     from . import billing, student, studio
     for module in (student, studio, billing):
@@ -82,6 +112,8 @@ def _register_guards(app):
         # Other sites cannot send this header without permission, which blocks CSRF.
         if request.method not in ("GET", "HEAD", "OPTIONS") and request.headers.get("X-QuizFlow") != "1":
             raise ApiError("This request did not come from QuizFlow.", 403)
+        if not app.secret_key:
+            raise ApiError("QuizFlow cannot reach its database. Try again in a minute.", 503)
         ensure_schema(app)
 
     @app.after_request

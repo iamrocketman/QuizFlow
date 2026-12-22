@@ -15,7 +15,7 @@ Python (Flask) and PostgreSQL, with plain HTML, CSS and JavaScript. No build ste
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-cp .env.example .env      # then fill in the three required values
+cp .env.example .env      # then fill in the values
 python app.py             # http://localhost:5001, admin at /admin
 ```
 
@@ -24,7 +24,7 @@ For a quick look without PostgreSQL, set `DATABASE_URL=sqlite:////tmp/quizflow.d
 ## Deploy to Vercel
 
 1. Import the repository.
-2. Under **Settings → Environment Variables**, set `DATABASE_URL`, `SECRET_KEY` and `ADMIN_PASSWORD`. `.env.example` lists the optional ones, including email.
+2. Under **Settings → Environment Variables**, set `DATABASE_URL` and `ADMIN_PASSWORD`. If you do not set `SECRET_KEY`, a random one is created and kept in the database. `.env.example` lists the optional ones, including email.
 3. Redeploy, then open `/api/health`. It should say `ok`. `not configured` comes with the names of the variables to fix; `ADMIN_PASSWORD` is also listed if it is too common.
 
 Tables are created on the first API request. An older QuizFlow database is upgraded in place: missing columns are added and nothing is removed.
